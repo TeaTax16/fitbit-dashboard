@@ -1,4 +1,4 @@
-# Fitbit Air + Hevy dashboard
+# HealthGrid
 
 A private health dashboard built from your own Fitbit Air and Hevy data.
 
