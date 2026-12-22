@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stops a commit that contains keys, sign-in tokens or real health data.
 Turn it on once per clone:  git config core.hooksPath .githooks
+Run with --all to check every tracked file, as GitHub does on each push.
 Add your own words to block (email, tailnet...) one per line in .private-words, which Git ignores."""
 import re, subprocess, sys
 from pathlib import Path
@@ -13,7 +14,9 @@ SECRETS = {"a Google client secret": r"GOCSPX-[\w-]{10}", "a Google sign-in toke
 words = Path(".private-words")
 words = [w.strip().lower() for w in words.read_text().splitlines() if w.strip()] if words.exists() else []
 problems = []
-for name in filter(None, git("diff", "--cached", "--name-only", "--diff-filter=d", "-z").decode().split("\0")):
+EVERYTHING = "--all" in sys.argv
+listed = git("ls-files", "-z") if EVERYTHING else git("diff", "--cached", "--name-only", "--diff-filter=d", "-z")
+for name in filter(None, listed.decode().split("\0")):
     if BLOCKED.search(name):
         problems.append(f"{name}: this file is private"); continue
     text = git("show", f":{name}").decode("utf-8", "replace")
@@ -22,4 +25,4 @@ for name in filter(None, git("diff", "--cached", "--name-only", "--diff-filter=d
     if re.search(r'const DATA = \{"(?!demo":true)', text):
         problems.append(f"{name}: contains real health data (run python demo.py)")
 if problems:
-    print("Commit stopped, nothing was saved:\n  " + "\n  ".join(sorted(set(problems)))); sys.exit(1)
+    print(("Private data found:" if EVERYTHING else "Commit stopped, nothing was saved:") + "\n  " + "\n  ".join(sorted(set(problems)))); sys.exit(1)

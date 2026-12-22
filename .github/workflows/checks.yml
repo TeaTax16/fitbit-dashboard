@@ -1,0 +1,28 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: No keys or real health data
+        run: python .githooks/pre-commit --all
+      - name: Everything loads and the demo builds
+        run: |
+          pip install -q -r requirements.txt
+          python -c "import pull, render, serve, update"
+          python demo.py --seed 1
+      - name: Scripts parse
+        run: sh -n deploy.sh && sh -n setup-autoupdate.sh
+      - name: Container builds
+        run: docker build -q .
