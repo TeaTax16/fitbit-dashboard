@@ -146,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             page = render.PAGE if render.PAGE.exists() else render.TEMPLATE   # before the first pull: the labelled demo
             return self._send(200, page.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):   # home screen icon
+            return self._send(200, (ROOT / "apple-touch-icon.png").read_bytes(), "image/png")
         if path == "/api/status":
             return self._json(_state["last"] or {"status": "idle"})
         return self._send(404, b"Not found", "text/plain")

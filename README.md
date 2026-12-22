@@ -16,7 +16,7 @@ git config core.hooksPath .githooks
 
 ## The dashboard
 
-After a pull, open `build/index.html` in a browser, or use the live version below. It's one self-contained file with six screens: Today, Sleep, Heart, Activity, Body and About. The style is IBM Plex, one yellow accent per screen, and dark or light following your device, with a toggle at the bottom of the rail.
+After a pull, open `build/index.html` in a browser, or use the live version below. It's one self-contained file with six screens: Today, Sleep, Heart, Activity, Body and About. The home screen icon is `icon.svg`; after changing it, run `sips -s format png -z 180 180 icon.svg --out apple-touch-icon.png`. The style is IBM Plex, one yellow accent per screen, and dark or light following your device, with a toggle at the bottom of the rail.
 
 The Activity screen has a **gym tracker**: a GitHub-style grid with one square per day for the calendar year, 1 Jan to 31 Dec. Days still to come are faded, and on a phone the grid scrolls sideways and opens on the current week. It's built only from Hevy workouts, and each square's shade is that day's training volume. Alongside it are sessions this year, sessions this week, your week streak (weeks in a row with at least one session; it can carry over from last year), and this year's longest streak, average per week and favourite day. The pull keeps a full year of Hevy history for this. Fitbit Air sessions count as activities, not workouts.
 
