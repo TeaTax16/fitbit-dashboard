@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Stops a commit that contains keys, sign-in tokens or real health data.
+Turn it on once per clone:  git config core.hooksPath .githooks
+Add your own words to block (email, tailnet...) one per line in .private-words, which Git ignores."""
+import re, subprocess, sys
+from pathlib import Path
+
+git = lambda *a: subprocess.run(["git", *a], capture_output=True, check=True).stdout
+BLOCKED = re.compile(r"(^|/)(client_secret.*\.json|token\.json|\.env|\.private-words|data\.json|dashboard_data\.json|coverage\.txt|profile\.json)$|^(raw|build)/|^hevy/.*\.csv$")
+SECRETS = {"a Google client secret": r"GOCSPX-[\w-]{10}", "a Google sign-in token": r"ya29\.[\w-]{20}|1//0[\w-]{20}",
+           "a Google client ID": r"\d{8,}-\w{20,}\.apps\.googleusercontent\.com", "a Tailscale key": r"tskey-[\w-]{10}",
+           "a Google Health user ID": r"users/\d{10,}"}
+words = Path(".private-words")
+words = [w.strip().lower() for w in words.read_text().splitlines() if w.strip()] if words.exists() else []
+problems = []
+for name in filter(None, git("diff", "--cached", "--name-only", "--diff-filter=d", "-z").decode().split("\0")):
+    if BLOCKED.search(name):
+        problems.append(f"{name}: this file is private"); continue
+    text = git("show", f":{name}").decode("utf-8", "replace")
+    problems += [f"{name}: contains {what}" for what, rx in SECRETS.items() if re.search(rx, text)]
+    problems += [f"{name}: contains a word from .private-words" for w in words if w in text.lower()]
+    if re.search(r'const DATA = \{"(?!demo":true)', text):
+        problems.append(f"{name}: contains real health data (run python demo.py)")
+if problems:
+    print("Commit stopped, nothing was saved:\n  " + "\n  ".join(sorted(set(problems)))); sys.exit(1)

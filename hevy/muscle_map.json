@@ -1,0 +1,17 @@
+{
+  "Bench Press (Barbell)": "chest",
+  "Incline Bench Press (Dumbbell)": "chest",
+  "Squat (Barbell)": "quads",
+  "Deadlift (Barbell)": "back",
+  "Romanian Deadlift (Barbell)": "hamstrings",
+  "Overhead Press (Barbell)": "shoulders",
+  "Lateral Raise (Dumbbell)": "shoulders",
+  "Pull Up": "back",
+  "Lat Pulldown (Cable)": "back",
+  "Bent Over Row (Barbell)": "back",
+  "Bicep Curl (Dumbbell)": "biceps",
+  "Triceps Pushdown": "triceps",
+  "Leg Press (Machine)": "quads",
+  "Hip Thrust (Barbell)": "glutes",
+  "Standing Calf Raise": "calves"
+}

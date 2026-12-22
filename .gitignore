@@ -1,0 +1,17 @@
+# secrets
+client_secret.json
+token.json
+.env
+# personal
+profile.json
+.private-words
+# personal health data
+build/
+data.json
+coverage.txt
+raw/
+hevy/*.csv
+# python
+__pycache__/
+.venv/
+dashboard_data.json

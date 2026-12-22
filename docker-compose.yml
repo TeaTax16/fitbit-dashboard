@@ -1,0 +1,41 @@
+# Private health dashboard: Tailscale in front, nothing published on the home network.
+# Settings come from .env (copy .env.example).
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: health-tailscale
+    hostname: health            # becomes https://health.<tailnet>.ts.net
+    restart: unless-stopped
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+      # Real networking, not userspace: userspace mode would pass tailnet traffic straight to
+      # 127.0.0.1:8765, skipping `tailscale serve` and the identity check that relies on it.
+      TS_USERSPACE: "false"
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - /mnt/user/appdata/health-dashboard-tailscale:/var/lib/tailscale
+      - ./tailscale:/config:ro
+
+  dashboard:
+    build: .
+    container_name: health-dashboard
+    restart: unless-stopped
+    network_mode: service:tailscale   # shares 127.0.0.1 with Tailscale; do not add a ports: section
+    depends_on:
+      - tailscale
+    user: "99:100"                    # Unraid's nobody:users
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: ${TZ:-Europe/London}
+      DASH_URL: ${DASH_URL:?set DASH_URL in .env}
+      ALLOWED_USERS: ${ALLOWED_USERS:?set ALLOWED_USERS in .env}
+      PULL_EVERY_MIN: ${PULL_EVERY_MIN:-30}
+    volumes:
+      - .:/app
