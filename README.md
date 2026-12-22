@@ -95,4 +95,8 @@ Hevy ────> CSV export ─────────┘
 
 Icons from [Tabler](https://tabler.io/icons) (MIT), type in [IBM Plex](https://www.ibm.com/plex/). [OpenFit](https://github.com/FlavioAdamo/openfit) was a helpful reference for the Google Health API, and the idea of keeping all the data in one swappable object came from an [Athlete AI Community](https://www.skool.com/athlete-ai-community) lesson.
 
+## Licence
+
+[MIT](LICENSE): use it, change it and share it, as long as you keep the copyright notice.
+
 HealthGrid is a personal project and isn't affiliated with Google, Fitbit, Hevy or Tailscale.
