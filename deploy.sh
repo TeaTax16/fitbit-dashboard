@@ -6,13 +6,13 @@ set -eu
 HOST="${1:?usage: ./deploy.sh root@your-server}"
 DEST="${2:-/mnt/user/appdata/health-dashboard}"
 cd "$(dirname "$0")"
-SOCK=$(mktemp -d /tmp/hd.XXXXXX)
+SOCK=${HD_SOCK:-$(mktemp -d /tmp/hd.XXXXXX)}   # setup-autoupdate.sh shares its connection
 SSH="ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=$SOCK/s"
 export RSYNC_RSH="$SSH"
-trap '$SSH -O exit "$HOST" 2>/dev/null || true; rm -rf "$SOCK"' EXIT
+[ -n "${HD_SOCK:-}" ] || trap '$SSH -O exit "$HOST" 2>/dev/null || true; rm -rf "$SOCK"' EXIT
 STATE="token.json client_secret.json data.json coverage.txt dashboard_data.json .env"
 $SSH "$HOST" "mkdir -p '$DEST/hevy' '$DEST/sources' '$DEST/tailscale'"
-rsync -rtv --exclude .venv --exclude __pycache__ --exclude raw --exclude build --exclude .private-words --exclude '.git' --exclude '.DS_Store' \
+rsync -rtv --exclude .venv --exclude __pycache__ --exclude raw --exclude build --exclude .private-words --exclude .deployed --exclude '.git' --exclude '.DS_Store' \
   $(for f in $STATE; do printf -- "--exclude %s " "$f"; done) --exclude 'hevy/*.csv' ./ "$HOST:$DEST/"
 rsync -rtv --ignore-existing $(for f in $STATE; do [ -e "$f" ] && printf "%s " "$f"; done) "$HOST:$DEST/"
 rsync -rtv --ignore-existing hevy/ "$HOST:$DEST/hevy/"

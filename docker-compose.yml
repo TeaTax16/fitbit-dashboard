@@ -39,3 +39,23 @@ services:
       PULL_EVERY_MIN: ${PULL_EVERY_MIN:-30}
     volumes:
       - .:/app
+
+  # Follows the main branch on GitHub. Off unless COMPOSE_PROFILES=autoupdate (see setup-autoupdate.sh).
+  updater:
+    build: .
+    container_name: health-updater
+    profiles: [autoupdate]
+    restart: unless-stopped
+    init: true
+    command: ["python", "-u", "update.py"]
+    user: "99:100"
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: ${TZ:-Europe/London}
+      UPDATE_REPO: ${UPDATE_REPO:-}
+      UPDATE_KEY_DIR: /keys
+      UPDATE_EVERY_MIN: ${UPDATE_EVERY_MIN:-5}
+    volumes:
+      - .:/app
+      - ../health-dashboard-updater:/keys:ro

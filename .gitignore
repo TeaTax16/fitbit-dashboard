@@ -11,6 +11,8 @@ data.json
 coverage.txt
 raw/
 hevy/*.csv
+# written by update.py on the server
+.deployed
 # python
 __pycache__/
 .venv/

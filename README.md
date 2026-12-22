@@ -59,6 +59,8 @@ Two containers: Tailscale, and the dashboard behind it. Nothing is published on 
 
 **Updating:** run `./deploy.sh root@tower` again. It asks for the password once and restarts the dashboard for you. The server's sign-in, data, Hevy files and `.env` are never overwritten.
 
+**Updating by itself:** run `./setup-autoupdate.sh root@tower` once. After that the server checks the `main` branch every 5 minutes and updates itself, so pushing to `main` is all it takes. It tries new code first and keeps the running version if it doesn't load. Changes to `Dockerfile`, `requirements.txt` or `docker-compose.yml` still need `docker compose up -d --build` on the server. See what it's doing with `docker logs health-updater`. With this on, `./deploy.sh` is only for trying something before you push it: the next push replaces it.
+
 Never add a `ports:` section or switch Tailscale to userspace mode: the owner check trusts a header that only `tailscale serve` may set.
 
 ## One-time setup

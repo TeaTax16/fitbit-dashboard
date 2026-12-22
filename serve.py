@@ -86,6 +86,18 @@ def save_hevy(raw: bytes) -> dict:
     return refresh(force=True)
 
 
+def restart_after_update():
+    """update.py writes .deployed after changing the code. Exit then; Docker starts the new version."""
+    marker = ROOT / ".deployed"
+    read = lambda: marker.read_text() if marker.exists() else ""
+    before = read()
+    while read() == before:
+        time.sleep(5)
+    with _lock:  # let a sync that's running finish first
+        print("Code updated, restarting.", flush=True)
+        os._exit(0)
+
+
 def background_pulls():
     while True:
         refresh()
@@ -193,6 +205,8 @@ def main() -> int:
         return 1
     url = DASH_URL or f"http://{HOST}:{args.port}"
     print(f"Dashboard at {url}  (Ctrl+C to stop)", flush=True)
+    if REMOTE:
+        threading.Thread(target=restart_after_update, daemon=True).start()
     if PULL_EVERY_MIN:
         threading.Thread(target=background_pulls, daemon=True).start()
     if not args.no_open and not REMOTE:
