@@ -7,7 +7,7 @@ import re, subprocess, sys
 from pathlib import Path
 
 git = lambda *a: subprocess.run(["git", *a], capture_output=True, check=True).stdout
-BLOCKED = re.compile(r"(^|/)(client_secret.*\.json|token\.json|\.env|\.private-words|data\.json|dashboard_data\.json|coverage\.txt|profile\.json)$|^(raw|build)/|^hevy/.*\.csv$")
+BLOCKED = re.compile(r"(^|/)(client_secret.*\.json|token\.json|settings\.json|\.env|\.private-words|data\.json|dashboard_data\.json|coverage\.txt|profile\.json)$|^(raw|build)/|^hevy/.*\.csv$")
 SECRETS = {"a Google client secret": r"GOCSPX-[\w-]{10}", "a Google sign-in token": r"ya29\.[\w-]{20}|1//0[\w-]{20}",
            "a Google client ID": r"\d{8,}-\w{20,}\.apps\.googleusercontent\.com", "a Tailscale key": r"tskey-[\w-]{10}",
            "a Google Health user ID": r"users/\d{10,}"}

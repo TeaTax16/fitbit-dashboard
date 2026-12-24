@@ -58,6 +58,10 @@ Whatever reaches `main` runs on your server, so only merge what you trust. Chang
 
 Updates never touch your sign-in, data, Hevy files, `profile.json` or `.env`.
 
+## What isn't in Settings
+
+Your address and who may open the page (`DASH_URL` and `ALLOWED_USERS`) stay in `.env` on the server on purpose. They're the lock on the door, so they can't be changed from inside the room.
+
 ## Don't change these
 
 - **Don't add a `ports:` section, and don't switch Tailscale to userspace mode.** The owner check relies on a header that only `tailscale serve` can set. Either change could let someone reach the dashboard directly and fake it.

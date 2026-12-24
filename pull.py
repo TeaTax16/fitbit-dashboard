@@ -295,7 +295,9 @@ def run(days: int = 90, no_google: bool = False, debug: bool = False, interactiv
         try:
             g, g_errors, client = pull_google(days, debug, interactive)
         except Exception as e:
-            from sources.google_health import SignInRequired
+            from sources.google_health import SetupRequired, SignInRequired
+            if isinstance(e, SetupRequired):
+                return {"status": "setup_needed", "message": str(e)}
             if isinstance(e, SignInRequired):
                 return {"status": "signin_needed", "message": str(e)}
             return {"status": "error", "message": f"Google Health pull failed before any data: {e}"}

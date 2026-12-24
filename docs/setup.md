@@ -1,6 +1,12 @@
 # Setup
 
-Start with the commands under **Get started** in the [README](../README.md), then connect Google.
+Start with the commands under **Get started** in the [README](../README.md). Then start HealthGrid and open **Settings** (the cog):
+
+```bash
+.venv/bin/python serve.py
+```
+
+Everything below happens there or in your browser; there are no files to edit.
 
 ## 1. Connect Google Health
 
@@ -13,27 +19,25 @@ In the [Google Cloud console](https://console.cloud.google.com), signed in to th
    - `googlehealth.health_metrics_and_measurements.readonly`
    - `googlehealth.activity_and_fitness.readonly`
    - `googlehealth.profile.readonly`
-4. Create an OAuth client of type **Desktop app**, download its JSON, and save it in this folder as `client_secret.json`.
+4. Create an OAuth client of type **Desktop app** and download its JSON.
 
-## 2. Open your dashboard
+In HealthGrid's **Settings**, choose **Upload Google's file**, or type in the client ID and secret. The key is checked with Google before it's saved, and it's never shown again.
 
-```bash
-.venv/bin/python serve.py
-```
+## 2. Sign in
 
-The first time, click **Sign in to Google** on the page and tick all four permissions. Google warns that the app isn't verified; that's expected, because the app is yours.
+Click **Sign in to Google** and tick all four permissions. Google warns that the app isn't verified; that's expected, because the app is yours.
 
 Each time you load the page it shows the last data straight away, syncs in the background, and reloads if anything changed. It syncs at most once a minute. The data is only as fresh as your band's last sync to the Fitbit app.
 
 ## 3. Add Hevy (optional)
 
-Export your workouts as a CSV from the Hevy app, then use **Upload Hevy CSV** on the Activity screen, or put the file in `hevy/`. The newest file is used.
+No key needed. Export your workouts as a CSV from the Hevy app, then use **Upload Hevy CSV** in Settings or on the Activity screen. The newest file is used.
 
 Exercises that aren't in `hevy/muscle_map.json` get a guessed muscle group. After a sync, `coverage.txt` lists them so you can add them to the map.
 
 ## 4. Make it yours (optional)
 
-Copy `profile.example.json` to `profile.json` to set your name, goals and a daily checklist:
+Copy `profile.example.json` to `profile.json` to add a daily checklist to the Today screen:
 
 ```json
 "checklist": [

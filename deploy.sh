@@ -10,7 +10,7 @@ SOCK=${HD_SOCK:-$(mktemp -d /tmp/hd.XXXXXX)}   # setup-autoupdate.sh shares its 
 SSH="ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=$SOCK/s"
 export RSYNC_RSH="$SSH"
 [ -n "${HD_SOCK:-}" ] || trap '$SSH -O exit "$HOST" 2>/dev/null || true; rm -rf "$SOCK"' EXIT
-STATE="token.json client_secret.json data.json coverage.txt dashboard_data.json .env"
+STATE="token.json settings.json client_secret.json data.json coverage.txt dashboard_data.json .env"
 $SSH "$HOST" "mkdir -p '$DEST/hevy' '$DEST/sources' '$DEST/tailscale'"
 rsync -rtv --exclude .venv --exclude __pycache__ --exclude raw --exclude build --exclude .private-words --exclude .deployed --exclude '.git' --exclude '.DS_Store' \
   $(for f in $STATE; do printf -- "--exclude %s " "$f"; done) --exclude 'hevy/*.csv' ./ "$HOST:$DEST/"

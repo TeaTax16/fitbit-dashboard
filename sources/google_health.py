@@ -16,6 +16,8 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import settings_store
+
 BASE = "https://health.googleapis.com/v4/users/me"
 SCOPE_PREFIX = "https://www.googleapis.com/auth/googlehealth."
 SCOPES = [
@@ -32,6 +34,10 @@ MAX_RETRIES = 5
 
 class SignInRequired(Exception):
     """Raised instead of opening the browser when interactive=False (scheduled or server-driven pulls)."""
+
+
+class SetupRequired(Exception):
+    """No Google client saved yet. It's added on the Settings screen."""
 
 
 class ApiError(Exception):
@@ -65,17 +71,14 @@ def authorized_session(client_secret: Path, token_path: Path, interactive: bool 
             print("Google sign-in expired (Testing mode tokens last 7 days).")
             creds = None
     if not creds or not creds.valid:
+        if not client_secret.exists():
+            raise SetupRequired("Google isn't set up yet. Add your client on the Settings screen.")
         if not interactive:
             raise SignInRequired("Google sign-in needed (it expires every 7 days in Testing mode).")
-        if not client_secret.exists():
-            raise FileNotFoundError(
-                f"{client_secret} not found. Download the Desktop OAuth client JSON from "
-                "Google Cloud Console > APIs & Services > Credentials and save it there."
-            )
         flow = InstalledAppFlow.from_client_secrets_file(str(client_secret), SCOPES)
         creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
-    token_path.write_text(creds.to_json())
-    token_path.chmod(0o600)
+        settings_store.note_signin()
+    settings_store.write_private(token_path, creds.to_json())
     return AuthorizedSession(creds)
 
 
@@ -106,8 +109,8 @@ def finish_remote_signin(flow, state: str, pasted: str, token_path: Path) -> Non
     if granted and not set(SCOPES).issubset(granted):
         raise ValueError("Some permissions were left unticked. Start again and tick all four.")
     flow.fetch_token(code=q["code"][0])
-    token_path.write_text(flow.credentials.to_json())
-    token_path.chmod(0o600)
+    settings_store.write_private(token_path, flow.credentials.to_json())
+    settings_store.note_signin()
 
 
 # ---------------------------------------------------------------- helpers
@@ -379,8 +382,11 @@ def fetch_sleep(c: Client, start: datetime) -> list[dict]:
         if asleep is None and stages:
             asleep = sum(v for k, v in stages.items() if k != "awake")
         in_bed = num(summ.get("minutesInSleepPeriod")) or (en - st).total_seconds() / 60
+        meta = s.get("metadata") or {}
         recs.append({
             "source": source_of(pt),
+            "nap": bool(meta.get("nap")),
+            "flagged_main": bool(meta.get("mainSleep")),
             "date": civil_date(iv.get("civilEndTime")) or en.astimezone().date().isoformat(),
             "start": st.isoformat(), "end": en.isoformat(),
             "minutes_asleep": round(asleep) if asleep is not None else None,
@@ -390,14 +396,17 @@ def fetch_sleep(c: Client, start: datetime) -> list[dict]:
             "efficiency": round(100 * asleep / in_bed) if asleep and in_bed else None,
             "stages": {k: round(v) for k, v in stages.items()},
         })
-    # Flag the main (longest) sleep per night; naps stay in the list.
+    # One main sleep per day: the one Google marks as such, or the longest if none is. A nap never counts as
+    # the night, even on a day with no night recorded.
     by_date: dict[tuple, dict] = {}
+    size = lambda r: (r["flagged_main"], r["minutes_in_bed"])
     for r in recs:
         k = (r["date"], r["source"])
-        if k not in by_date or (r["minutes_in_bed"] > by_date[k]["minutes_in_bed"]):
+        if not r["nap"] and (k not in by_date or size(r) > size(by_date[k])):
             by_date[k] = r
     for r in recs:
-        r["main"] = by_date[(r["date"], r["source"])] is r
+        r["main"] = by_date.get((r["date"], r["source"])) is r
+        del r["flagged_main"]
     return sorted(recs, key=lambda r: r["start"])
 
 

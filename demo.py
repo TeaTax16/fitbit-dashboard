@@ -22,7 +22,7 @@ import render
 from sources import hevy_csv
 
 DAYS = 90
-PROFILE = {"name": "Demo", "initials": "D", "goals": ["Run a 10k", "Lift three times a week"],
+PROFILE = {"name": "Demo", "initials": "D",
            "checklist": [{"label": "8,000 steps", "auto": "steps", "target": 8000}, {"label": "Stretch"}]}
 PLANS = {
     "Push": [("Bench Press (Barbell)", 60), ("Overhead Press (Barbell)", 38), ("Triceps Pushdown", 25)],
@@ -84,6 +84,11 @@ def fake_air(rnd: random.Random, today: date, gym_times) -> dict:
                            "minutes_asleep": asleep, "minutes_in_bed": asleep + awake, "main": True,
                            "efficiency": round(100 * asleep / (asleep + awake)),
                            "stages": {"deep": deep, "rem": rem, "light": asleep - deep - rem, "awake": awake}})
+        if rnd.random() < 0.1 or i == DAYS:  # a nap now and then, and always one today
+            st, m = at(d, rnd.uniform(13, 16)), rnd.randint(18, 75)
+            g["sleep"].append({"date": iso, "start": st.isoformat(), "end": (st + timedelta(minutes=m + 6)).isoformat(),
+                               "minutes_asleep": m, "minutes_in_bed": m + 6, "main": False, "nap": True,
+                               "efficiency": round(100 * m / (m + 6)), "stages": {}})
         if i % 6 == 0:
             g["weight"].append({"date": iso, "value": round(74.5 - i / 45 + rnd.uniform(-.4, .4), 1)})
         for kind, label, chance, hour, mins, km_per_min in (("WALKING", "Walk", .6, (7.5, 16), (12, 48), .085),
