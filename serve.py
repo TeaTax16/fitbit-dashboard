@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import pull  # noqa: E402
 import render  # noqa: E402
+import settings_store  # noqa: E402
 from sources import google_health, hevy_csv  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -132,6 +133,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")                      # no other site can show this page inside its own
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -148,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, page.read_bytes(), "text/html; charset=utf-8")
         if path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):   # home screen icon
             return self._send(200, (ROOT / "apple-touch-icon.png").read_bytes(), "image/png")
+        if path == "/api/settings":
+            return self._json(settings_store.status())   # what's set up, never the keys themselves
         if path == "/api/status":
             return self._json(_state["last"] or {"status": "idle"})
         return self._send(404, b"Not found", "text/plain")
@@ -178,6 +184,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"status": "error", "message": str(e)})
             _signin.clear()
             return self._json(refresh(force=True))
+        if path == "/api/settings/google":
+            try:
+                body = json.loads(self._body(16384) or b"")
+                if not isinstance(body, dict):
+                    raise ValueError
+            except ValueError:
+                return self._json({"status": "error", "message": "Nothing usable was sent."}, 400)
+            try:
+                with _lock:  # not while a sync is using the old key
+                    saved = settings_store.save_google(body)
+                    _signin.clear()
+                    _state["last"] = None
+            except ValueError as e:
+                return self._json({"status": "error", "message": str(e)})
+            return self._json({"status": "ok", "settings": saved, "signin": "paste" if REMOTE else "browser"})
         if path == "/api/hevy":
             raw = self._body(MAX_CSV_BYTES)
             if raw is None:

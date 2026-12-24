@@ -23,7 +23,7 @@ HealthGrid reads your sleep, heart, activity and weight from the Google Health A
 | Screen | |
 |---|---|
 | **Today** | The grid, last night's sleep, HRV and resting heart rate against your baseline, steps, weight, latest workout |
-| **Sleep** | Hours per night, stages, efficiency, bedtime and wake time |
+| **Sleep** | Hours per night, naps, stages, efficiency, bedtime and wake time |
 | **Heart** | Resting heart rate and HRV trends, blood oxygen, breathing rate, skin temperature |
 | **Activity** | A year of gym sessions with streaks, steps, activities, walks, lifting volume and personal records |
 | **Body** | Weight and calories burned |
@@ -50,15 +50,10 @@ cd healthgrid
 git config core.hooksPath .githooks
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-```
-
-Then follow **[docs/setup.md](docs/setup.md)** to connect Google, and run:
-
-```bash
 .venv/bin/python serve.py
 ```
 
-Your dashboard opens at http://127.0.0.1:8765 and syncs each time you load it.
+Your dashboard opens at http://127.0.0.1:8765. Go to **Settings** (the cog) to add your Google key and sign in; **[docs/setup.md](docs/setup.md)** walks you through getting one. After that it syncs each time you load it.
 
 To reach it from your phone, **[docs/server.md](docs/server.md)** covers running it on a home server behind Tailscale, including automatic updates from GitHub.
 
@@ -75,6 +70,7 @@ Hevy ────> CSV export ─────────┘
 | `pull.py` | Fetches the last 90 days, merges Hevy workouts with heart rate, works out baselines |
 | `render.py` | Puts your data into the design and saves your page |
 | `serve.py` | Serves the page and syncs when you open it |
+| `settings_store.py` | Checks and stores what you add in Settings |
 | `index.html` | The design: one file, no build step, no framework |
 | `demo.py` | Fills `index.html` with made-up numbers |
 | `update.py` | Keeps a server on the latest `main` |
@@ -83,6 +79,7 @@ Hevy ────> CSV export ─────────┘
 
 - It goes from Google to your machine and nowhere else. There's no HealthGrid server, account or tracking. The page loads its fonts from Google Fonts.
 - Access to Google Health is read-only.
+- Keys you add in Settings are stored on your machine, readable only by you, and never sent back to the browser.
 - Your keys, data and finished page are ignored by Git. A commit check, which also runs on every push here, looks for keys and real health data in case something slips through.
 
 ## Good to know

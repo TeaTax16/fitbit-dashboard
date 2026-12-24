@@ -94,7 +94,35 @@ def weekly(daily: list[dict], sessions: list[dict]) -> list[dict]:
     return out
 
 
+def app_info(with_build: bool) -> dict:
+    """Version and recent changes from CHANGELOG.md, plus the commit this copy is running."""
+    path, versions = ROOT / "CHANGELOG.md", []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        if m := re.match(r"## (\S+) - (\d{4}-\d\d-\d\d)", line):
+            versions.append({"version": m[1], "date": m[2], "notes": []})
+        elif versions and line.startswith("- "):
+            versions[-1]["notes"].append(line[2:].strip())
+    return {"versions": versions[:3], "build": _commit() if with_build else None}
+
+
+def _commit() -> str | None:
+    """The checked-out commit, read straight from .git so it works without the git program."""
+    try:
+        head = (ROOT / ".git" / "HEAD").read_text().strip()
+        if not head.startswith("ref: "):
+            return head[:7]
+        ref = head[5:]
+        loose = ROOT / ".git" / ref
+        if loose.exists():
+            return loose.read_text().strip()[:7]
+        packed = (ROOT / ".git" / "packed-refs").read_text()
+        return next(line[:7] for line in packed.splitlines() if line.endswith(" " + ref))
+    except (OSError, StopIteration):
+        return None  # a plain copy without Git
+
+
 def build(data: dict | None = None, profile: dict | None = None) -> dict:
+    app = app_info(with_build=data is None)
     if data is None:
         data = json.loads((ROOT / "data.json").read_text())
         profile_path = ROOT / "profile.json"
@@ -108,8 +136,11 @@ def build(data: dict | None = None, profile: dict | None = None) -> dict:
               "asleep": s["minutes_asleep"], "in_bed": s["minutes_in_bed"],
               "efficiency": s["efficiency"], "stages": s["stages"]}
              for s in data["sleep"] if s.get("main")]
+    naps = [{"date": s["date"], "start": s["start"], "end": s["end"], "asleep": s["minutes_asleep"]}
+            for s in data["sleep"] if s.get("nap") and s.get("minutes_asleep")]
 
     return {
+        "app": app,
         "pulled_at": data["pulled_at"],
         "range": data["range"],
         "sources": data["sources"],
@@ -119,7 +150,6 @@ def build(data: dict | None = None, profile: dict | None = None) -> dict:
             "initials": profile.get("initials") or (profile.get("name") or "?")[:1].upper(),
             "age": gprof.get("age"),
             "member_since": profile.get("device_since"),
-            "goals": profile.get("goals", []),
             "checklist": profile.get("checklist", []),
             "targets": profile.get("targets", {}),
             "notes": profile.get("notes", []),
@@ -128,6 +158,7 @@ def build(data: dict | None = None, profile: dict | None = None) -> dict:
         "daily": daily,
         "weekly": weekly(data["daily"], data["sessions"]),
         "sleep": sleep,
+        "naps": naps,
         "sessions": sessions,
         "weight": [{"date": w["date"], "kg": w["value"]} for w in data.get("weight", [])],
         "lifts": data.get("lifts"),
