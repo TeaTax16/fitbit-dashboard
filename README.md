@@ -28,7 +28,9 @@ HealthGrid reads your sleep, heart, activity and weight from the Google Health A
 | **Activity** | A year of gym sessions with streaks, steps, activities, walks, lifting volume and personal records |
 | **Body** | Weight and calories burned |
 
-It works on phones, follows your light or dark setting, and can be added to your home screen.
+It works on phones, follows your light or dark setting, and can be added to your home screen. On an iPhone there are [widgets](docs/widgets.md) too.
+
+<img src="docs/widgets.png" width="720" alt="iPhone widgets for sleep, heart rate variability and steps, and the grid, filled with made-up numbers">
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -71,6 +73,7 @@ Hevy ────> CSV export ─────────┘
 | `render.py` | Puts your data into the design and saves your page |
 | `serve.py` | Serves the page and syncs when you open it |
 | `settings_store.py` | Checks and stores what you add in Settings |
+| `widget.js`, `widgets.py` | The iPhone widgets, and the few numbers they show |
 | `index.html` | The design: one file, no build step, no framework |
 | `demo.py` | Fills `index.html` with made-up numbers |
 | `update.py` | Keeps a server on the latest `main` |
