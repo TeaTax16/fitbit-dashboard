@@ -41,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 import pull  # noqa: E402
 import render  # noqa: E402
 import settings_store  # noqa: E402
+import widgets  # noqa: E402
 from sources import google_health, hevy_csv  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -154,6 +155,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ROOT / "apple-touch-icon.png").read_bytes(), "image/png")
         if path == "/api/settings":
             return self._json(settings_store.status())   # what's set up, never the keys themselves
+        if path == "/api/widget":   # the few numbers the iPhone widgets show
+            try:
+                numbers = widgets.feed(json.loads((ROOT / "dashboard_data.json").read_text()))
+            except (OSError, ValueError):
+                return self._json({"status": "error", "message": "No data yet."}, 503)
+            return self._json({**numbers, "signin": (_state["last"] or {}).get("status") in ("signin_needed", "setup_needed")})
+        if path == "/widget.js":
+            here = DASH_URL or f"http://{self.headers.get('Host')}"
+            return self._send(200, widgets.script(here).encode(), "text/javascript; charset=utf-8")
         if path == "/api/status":
             return self._json(_state["last"] or {"status": "idle"})
         return self._send(404, b"Not found", "text/plain")
